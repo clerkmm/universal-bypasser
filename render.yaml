@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: universal-bypasser
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    envVars:
+      - key: BOT_TOKEN
+        value: 9128033165:AAFDagilRBid4a-7CokssA1CuJ1LyAFBdyY
