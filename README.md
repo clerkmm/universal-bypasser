@@ -1,8 +1,3 @@
-# Universal Bypasser Bot
+# Universal Bypasser Bot (Node.js)
 
-A Telegram bot to bypass common anime/movie site shorteners (HubCloud, VDrive, Pixeldrain, etc.) and extract final direct download links.
-
-## Setup
-1. Install requirements: `pip install -r requirements.txt`
-2. Set `BOT_TOKEN` in `.env`
-3. Run: `python bot.py`
+A lightning-fast Telegram bot built with Node.js and Telegraf/Axios to bypass anime/movie shorteners and extract direct download links.
