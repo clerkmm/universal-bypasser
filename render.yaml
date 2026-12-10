@@ -4,8 +4,10 @@ services:
     env: python
     region: oregon
     plan: free
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
     startCommand: python bot.py
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.8
       - key: BOT_TOKEN
         value: 9128033165:AAFDagilRBid4a-7CokssA1CuJ1LyAFBdyY
