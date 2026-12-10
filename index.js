@@ -1,77 +1,56 @@
-const TelegramBot = require('node-telegram-bot-api');
+const express = require('express');
 const axios = require('axios');
-const cheerio = require('cheerio');
-require('dotenv').config();
 
-const TOKEN = process.env.BOT_TOKEN;
-if (!TOKEN) {
-  console.error("BOT_TOKEN is missing in environment variables!");
-  process.exit(1);
+const app = express();
+app.use(express.json());
+
+const PORT = process.env.PORT || 3000;
+const BOT_TOKEN = process.env.BOT_TOKEN;
+
+if (!BOT_TOKEN) {
+    console.warn("⚠️ Warning: BOT_TOKEN environment variable is not set!");
 }
 
-const bot = new TelegramBot(TOKEN, { polling: true });
+app.get('/', (req, res) => {
+    res.send('Universal Bypasser Node.js Bot is running smoothly! 🚀');
+});
 
-console.log("🤖 Node.js Telegram Bypasser Bot is running...");
+// Telegram Webhook receiver endpoint
+app.post(`/bot${BOT_TOKEN}`, async (req, res) => {
+    const update = req.body;
+    res.sendStatus(200); // Acknowledge Telegram immediately
 
-async function bypassLink(url) {
-  try {
-    const response = await axios.get(url, {
-      maxRedirects: 5,
-      timeout: 15000,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-      }
-    });
+    try {
+        if (update.message && update.message.text) {
+            const chatId = update.message.chat.id;
+            const text = update.message.text.trim();
 
-    const finalUrl = response.request.res.responseUrl || url;
-    const $ = cheerio.load(response.data);
-
-    let foundLink = finalUrl;
-    $('a').each((i, el) => {
-      const href = $(el).attr('href');
-      if (href) {
-        const lower = href.toLowerCase();
-        if (lower.includes('download') || lower.includes('gofile') || lower.includes('pixeldrain') || lower.includes('hubcloud') || lower.includes('drive')) {
-          if (href.startsWith('http')) {
-            foundLink = href;
-          } else {
-            const parsedObj = new URL(finalUrl);
-            foundLink = `${parsedObj.protocol}//${parsedObj.host}${href}`;
-          }
+            if (text === '/start') {
+                await sendMessage(chatId, "👋 Hello! I am your Universal Bypasser Bot powered by Node.js.\nSend me any link to bypass!");
+            } else if (text.startsWith('http')) {
+                await sendMessage(chatId, `🔗 Received link to bypass:\n\`${text}\`\n\n*(Bypass logic processing...)*`);
+            } else {
+                await sendMessage(chatId, "Please send a valid HTTP/HTTPS link to bypass.");
+            }
         }
-      }
-    });
+    } catch (err) {
+        console.error("Error processing update:", err.message);
+    }
+});
 
-    return foundLink;
-  } catch (err) {
-    return `Bypass failed: ${err.message}`;
-  }
+async function sendMessage(chatId, text) {
+    if (!BOT_TOKEN) return;
+    try {
+        await axios.post(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            chat_id: chatId,
+            text: text,
+            parse_mode: 'Markdown'
+        });
+    } catch (err) {
+        console.error("Failed to send message:", err.response?.data || err.message);
+    }
 }
 
-bot.onText(/\/start/, (msg) => {
-  const chatId = msg.chat.id;
-  bot.sendMessage(chatId, "🤖 *Universal Bypasser Bot (Node.js)*\n\nSend me any link and I'll extract the direct download link for you!", { parse_mode: 'Markdown' });
-});
-
-bot.on('message', async (msg) => {
-  const chatId = msg.chat.id;
-  const text = msg.text ? msg.text.trim() : '';
-
-  if (!text || text.startsWith('/') || !text.startsWith('http')) {
-    return;
-  }
-
-  const processingMsg = await bot.sendMessage(chatId, "🔄 Bypassing link, please wait...");
-
-  const resultUrl = await bypassLink(text);
-
-  try {
-    await bot.deleteMessage(chatId, processingMsg.message_id);
-  } catch (e) {}
-
-  bot.sendMessage(chatId, `🔗 *Result:*\n\`${resultUrl}\``, { parse_mode: 'Markdown' });
-});
-
-bot.on('polling_error', (error) => {
-  console.log(`Polling error: ${error.code}`);
+app.listen(PORT, () => {
+    console.log(`Server is listening on port ${PORT}`);
 });
